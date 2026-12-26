@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_ink_primary">#F4F3EE</color>
+    <color name="widget_ink_secondary">#989CA6</color>
+    <color name="widget_ink_tertiary">#656A75</color>
+    <color name="widget_rise">#F26D61</color>
+    <color name="widget_drop">#3CC488</color>
+</resources>
