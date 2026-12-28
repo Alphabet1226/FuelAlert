@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "com.youxi.fuel"
+    namespace = "com.francis.fuelalert"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.youxi.fuel"
+        applicationId = "com.francis.fuelalert"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -23,17 +23,17 @@ android {
         }
     }
 
-    val releaseKeystorePath = System.getenv("YOUXI_KEYSTORE_PATH")
-        ?: "${System.getProperty("user.home")}/.android/youxi-release.jks"
+    val releaseKeystorePath = System.getenv("FUELALERT_KEYSTORE_PATH")
+        ?: "${System.getProperty("user.home")}/.android/fuelalert-release.jks"
     val releaseKeystoreFile = File(releaseKeystorePath)
 
     signingConfigs {
         if (releaseKeystoreFile.exists()) {
             create("release") {
                 storeFile = releaseKeystoreFile
-                storePassword = System.getenv("YOUXI_STORE_PASSWORD") ?: "youxifuel2026"
-                keyAlias = System.getenv("YOUXI_KEY_ALIAS") ?: "youxi"
-                keyPassword = System.getenv("YOUXI_KEY_PASSWORD") ?: "youxifuel2026"
+                storePassword = System.getenv("FUELALERT_STORE_PASSWORD") ?: "fuelalert2026"
+                keyAlias = System.getenv("FUELALERT_KEY_ALIAS") ?: "fuelalert"
+                keyPassword = System.getenv("FUELALERT_KEY_PASSWORD") ?: "fuelalert2026"
             }
         }
     }

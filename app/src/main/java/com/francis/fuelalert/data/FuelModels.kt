@@ -1,4 +1,4 @@
-package com.youxi.fuel.data
+package com.francis.fuelalert.data
 
 import kotlin.math.abs
 import kotlin.math.roundToInt

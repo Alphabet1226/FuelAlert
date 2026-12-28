@@ -1,4 +1,4 @@
-package com.youxi.fuel.monitor
+package com.francis.fuelalert.monitor
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -11,18 +11,18 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.youxi.fuel.MainActivity
-import com.youxi.fuel.R
-import com.youxi.fuel.data.AdjustmentDirection
-import com.youxi.fuel.data.AlertSettings
-import com.youxi.fuel.data.FormatUtils
-import com.youxi.fuel.data.FuelSnapshot
+import com.francis.fuelalert.MainActivity
+import com.francis.fuelalert.R
+import com.francis.fuelalert.data.AdjustmentDirection
+import com.francis.fuelalert.data.AlertSettings
+import com.francis.fuelalert.data.FormatUtils
+import com.francis.fuelalert.data.FuelSnapshot
 import kotlin.math.max
 
 object FuelNotificationManager {
 
-    const val CHANNEL_WINDOW = "youxi_window_alerts"
-    const val CHANNEL_TARGET = "youxi_target_alerts"
+    const val CHANNEL_WINDOW = "fuelalert_window_alerts"
+    const val CHANNEL_TARGET = "fuelalert_target_alerts"
 
     private const val NOTIF_ID_WINDOW = 1001
     private const val NOTIF_ID_TARGET = 1002
@@ -77,13 +77,13 @@ object FuelNotificationManager {
 
         val title = when (forecast.direction) {
             AdjustmentDirection.UP ->
-                if (isTest) "油汐提醒预览 · 油价预计上涨" else "油价即将上涨 · 建议提前加满"
+                if (isTest) "油价提醒预览 · 油价预计上涨" else "油价即将上涨 · 建议提前加满"
             AdjustmentDirection.DOWN ->
-                if (isTest) "油汐提醒预览 · 油价预计下调" else "油价即将下调 · 建议稍后再加"
+                if (isTest) "油价提醒预览 · 油价预计下调" else "油价即将下调 · 建议稍后再加"
             AdjustmentDirection.HOLD ->
-                if (isTest) "油汐提醒预览 · 本轮预计搁浅" else "本轮油价预计搁浅"
+                if (isTest) "油价提醒预览 · 本轮预计搁浅" else "本轮油价预计搁浅"
             AdjustmentDirection.UNKNOWN ->
-                if (isTest) "油汐提醒预览 · 调价窗口临近" else "调价窗口临近"
+                if (isTest) "油价提醒预览 · 调价窗口临近" else "调价窗口临近"
         }
 
         val deltaText = when (forecast.direction) {

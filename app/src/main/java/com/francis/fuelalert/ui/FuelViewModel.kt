@@ -1,15 +1,15 @@
-package com.youxi.fuel.ui
+package com.francis.fuelalert.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.youxi.fuel.data.AlertSettings
-import com.youxi.fuel.data.FuelGrade
-import com.youxi.fuel.data.FuelRepository
-import com.youxi.fuel.data.FuelSnapshot
-import com.youxi.fuel.data.ThemeMode
-import com.youxi.fuel.monitor.FuelMonitorWorker
-import com.youxi.fuel.monitor.FuelNotificationManager
+import com.francis.fuelalert.data.AlertSettings
+import com.francis.fuelalert.data.FuelGrade
+import com.francis.fuelalert.data.FuelRepository
+import com.francis.fuelalert.data.FuelSnapshot
+import com.francis.fuelalert.data.ThemeMode
+import com.francis.fuelalert.monitor.FuelMonitorWorker
+import com.francis.fuelalert.monitor.FuelNotificationManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

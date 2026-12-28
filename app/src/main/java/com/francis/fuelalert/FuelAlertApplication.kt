@@ -1,11 +1,11 @@
-package com.youxi.fuel
+package com.francis.fuelalert
 
 import android.app.Application
-import com.youxi.fuel.data.FuelStorage
-import com.youxi.fuel.monitor.FuelMonitorWorker
-import com.youxi.fuel.monitor.FuelNotificationManager
+import com.francis.fuelalert.data.FuelStorage
+import com.francis.fuelalert.monitor.FuelMonitorWorker
+import com.francis.fuelalert.monitor.FuelNotificationManager
 
-class YouxiApplication : Application() {
+class FuelAlertApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         FuelNotificationManager.ensureChannels(this)

@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to **油汐 (YouxiFuel)** are documented in this file.
+All notable changes to **FuelAlert（油价提醒）** are documented in this file.
+
+## [1.0.1] - 2026-12-28
+
+### Changed
+- **品牌更名与家族统一**：应用正式更名为 **FuelAlert · 油价提醒**，与 `FrostAlert车霜提醒`、`HazeAlert雾霾提醒` 统一命名规范与车主提醒矩阵。
+- **工程与包名标准化**：工作区迁移至 `~/Dev/FuelAlert油价提醒`，Android 包名统一重构为 `com.francis.fuelalert`，桌面图标名更新为「油价提醒」，顶栏居中印记升级为极简工业风 `FUEL ALERT`，同步更新通知预览文案与桌面小组件名称。
+- **仓库同步**：GitHub 仓库重命名为 `Alphabet1226/FuelAlert`，并发布 `v1.0.1` 签名 Release APK。
 
 ## [1.0.0] - 2026-12-27
 

@@ -1,7 +1,7 @@
-package com.youxi.fuel.data
+package com.francis.fuelalert.data
 
 import android.content.Context
-import com.youxi.fuel.widget.FuelWidgetProvider
+import com.francis.fuelalert.widget.FuelWidgetProvider
 
 class FuelRepository(
     private val context: Context,

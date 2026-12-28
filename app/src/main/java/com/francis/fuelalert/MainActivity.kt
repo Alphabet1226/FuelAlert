@@ -1,4 +1,4 @@
-package com.youxi.fuel
+package com.francis.fuelalert
 
 import android.Manifest
 import android.graphics.Color
@@ -18,11 +18,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.youxi.fuel.data.ThemeMode
-import com.youxi.fuel.monitor.FuelNotificationManager
-import com.youxi.fuel.ui.FuelViewModel
-import com.youxi.fuel.ui.screens.FuelHomeScreen
-import com.youxi.fuel.ui.theme.YouxiFuelTheme
+import com.francis.fuelalert.data.ThemeMode
+import com.francis.fuelalert.monitor.FuelNotificationManager
+import com.francis.fuelalert.ui.FuelViewModel
+import com.francis.fuelalert.ui.screens.FuelHomeScreen
+import com.francis.fuelalert.ui.theme.YouxiFuelTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -1,4 +1,4 @@
-package com.youxi.fuel.ui.components
+package com.francis.fuelalert.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -51,10 +51,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.youxi.fuel.data.AdjustmentDirection
-import com.youxi.fuel.data.FuelGrade
-import com.youxi.fuel.data.PriceHistoryPoint
-import com.youxi.fuel.ui.theme.YouxiTheme
+import com.francis.fuelalert.data.AdjustmentDirection
+import com.francis.fuelalert.data.FuelGrade
+import com.francis.fuelalert.data.PriceHistoryPoint
+import com.francis.fuelalert.ui.theme.YouxiTheme
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt

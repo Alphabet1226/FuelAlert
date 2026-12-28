@@ -1,4 +1,4 @@
-package com.youxi.fuel.ui.components
+package com.francis.fuelalert.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -58,11 +58,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.youxi.fuel.data.AlertSettings
-import com.youxi.fuel.data.FormatUtils
-import com.youxi.fuel.data.FuelGrade
-import com.youxi.fuel.data.ThemeMode
-import com.youxi.fuel.ui.theme.YouxiTheme
+import com.francis.fuelalert.data.AlertSettings
+import com.francis.fuelalert.data.FormatUtils
+import com.francis.fuelalert.data.FuelGrade
+import com.francis.fuelalert.data.ThemeMode
+import com.francis.fuelalert.ui.theme.YouxiTheme
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)

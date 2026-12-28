@@ -1,9 +1,9 @@
-package com.youxi.fuel.monitor
+package com.francis.fuelalert.monitor
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.youxi.fuel.data.FuelStorage
+import com.francis.fuelalert.data.FuelStorage
 
 class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {

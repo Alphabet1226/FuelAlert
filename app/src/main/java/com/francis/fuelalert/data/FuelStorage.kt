@@ -1,4 +1,4 @@
-package com.youxi.fuel.data
+package com.francis.fuelalert.data
 
 import android.content.Context
 import org.json.JSONArray
@@ -172,7 +172,7 @@ class FuelStorage(context: Context) {
     }
 
     companion object {
-        private const val PREFS_NAME = "youxi_fuel_prefs"
+        private const val PREFS_NAME = "fuelalert_prefs"
         private const val KEY_PROVINCE = "selected_province"
         private const val KEY_GRADE = "selected_grade"
         private const val KEY_ALERT_ENABLED = "alert_enabled"

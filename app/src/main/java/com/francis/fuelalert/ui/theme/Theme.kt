@@ -1,4 +1,4 @@
-package com.youxi.fuel.ui.theme
+package com.francis.fuelalert.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.youxi.fuel.data.ThemeMode
+import com.francis.fuelalert.data.ThemeMode
 
 @Immutable
 data class YouxiColors(

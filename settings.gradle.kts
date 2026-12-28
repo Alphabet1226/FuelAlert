@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "YouxiFuel"
+rootProject.name = "FuelAlert"
 include(":app")

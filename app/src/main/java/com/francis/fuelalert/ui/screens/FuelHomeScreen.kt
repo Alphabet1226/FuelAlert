@@ -1,4 +1,4 @@
-package com.youxi.fuel.ui.screens
+package com.francis.fuelalert.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -61,19 +61,19 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.youxi.fuel.data.AdjustmentDirection
-import com.youxi.fuel.data.AlertSettings
-import com.youxi.fuel.data.FormatUtils
-import com.youxi.fuel.data.FuelGrade
-import com.youxi.fuel.data.PriceHistoryPoint
-import com.youxi.fuel.data.WindowForecast
-import com.youxi.fuel.ui.FuelUiState
-import com.youxi.fuel.ui.components.CycleTickGauge
-import com.youxi.fuel.ui.components.FuelGradeSelector
-import com.youxi.fuel.ui.components.InteractivePriceTrendChart
-import com.youxi.fuel.ui.components.ProvincePickerSheet
-import com.youxi.fuel.ui.components.ReminderConfigSheet
-import com.youxi.fuel.ui.theme.YouxiTheme
+import com.francis.fuelalert.data.AdjustmentDirection
+import com.francis.fuelalert.data.AlertSettings
+import com.francis.fuelalert.data.FormatUtils
+import com.francis.fuelalert.data.FuelGrade
+import com.francis.fuelalert.data.PriceHistoryPoint
+import com.francis.fuelalert.data.WindowForecast
+import com.francis.fuelalert.ui.FuelUiState
+import com.francis.fuelalert.ui.components.CycleTickGauge
+import com.francis.fuelalert.ui.components.FuelGradeSelector
+import com.francis.fuelalert.ui.components.InteractivePriceTrendChart
+import com.francis.fuelalert.ui.components.ProvincePickerSheet
+import com.francis.fuelalert.ui.components.ReminderConfigSheet
+import com.francis.fuelalert.ui.theme.YouxiTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -307,10 +307,10 @@ private fun TopHeaderBar(
 
         // Center: Quiet Editorial Brand Mark
         Text(
-            text = "油 汐",
-            fontSize = 13.sp,
+            text = "FUEL ALERT",
+            fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
-            letterSpacing = 3.sp,
+            letterSpacing = 2.2.sp,
             color = colors.inkTertiary,
             modifier = Modifier.align(Alignment.Center)
         )

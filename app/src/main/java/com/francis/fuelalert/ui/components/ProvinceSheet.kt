@@ -1,4 +1,4 @@
-package com.youxi.fuel.ui.components
+package com.francis.fuelalert.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,11 +44,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.youxi.fuel.data.FormatUtils
-import com.youxi.fuel.data.FuelGrade
-import com.youxi.fuel.data.ProvinceDirectory
-import com.youxi.fuel.data.ProvincePrices
-import com.youxi.fuel.ui.theme.YouxiTheme
+import com.francis.fuelalert.data.FormatUtils
+import com.francis.fuelalert.data.FuelGrade
+import com.francis.fuelalert.data.ProvinceDirectory
+import com.francis.fuelalert.data.ProvincePrices
+import com.francis.fuelalert.ui.theme.YouxiTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -1,4 +1,4 @@
-package com.youxi.fuel.data
+package com.francis.fuelalert.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

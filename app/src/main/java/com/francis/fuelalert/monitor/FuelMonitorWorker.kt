@@ -1,4 +1,4 @@
-package com.youxi.fuel.monitor
+package com.francis.fuelalert.monitor
 
 import android.content.Context
 import androidx.work.Constraints
@@ -8,8 +8,8 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.youxi.fuel.data.AdjustmentDirection
-import com.youxi.fuel.data.FuelRepository
+import com.francis.fuelalert.data.AdjustmentDirection
+import com.francis.fuelalert.data.FuelRepository
 import java.util.concurrent.TimeUnit
 
 class FuelMonitorWorker(
@@ -64,7 +64,7 @@ class FuelMonitorWorker(
     }
 
     companion object {
-        private const val WORK_NAME = "youxi_fuel_periodic_monitor"
+        private const val WORK_NAME = "fuelalert_periodic_monitor"
 
         fun syncSchedule(context: Context, enabled: Boolean) {
             val wm = WorkManager.getInstance(context)

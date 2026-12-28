@@ -1,4 +1,4 @@
-package com.youxi.fuel.widget
+package com.francis.fuelalert.widget
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -8,11 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.widget.RemoteViews
-import com.youxi.fuel.MainActivity
-import com.youxi.fuel.R
-import com.youxi.fuel.data.AdjustmentDirection
-import com.youxi.fuel.data.FormatUtils
-import com.youxi.fuel.data.FuelStorage
+import com.francis.fuelalert.MainActivity
+import com.francis.fuelalert.R
+import com.francis.fuelalert.data.AdjustmentDirection
+import com.francis.fuelalert.data.FormatUtils
+import com.francis.fuelalert.data.FuelStorage
 
 class FuelWidgetProvider : AppWidgetProvider() {
 

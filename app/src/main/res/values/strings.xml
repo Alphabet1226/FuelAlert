@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">油汐</string>
-    <string name="widget_name">油汐 · 今日油价</string>
+    <string name="app_name">油价提醒</string>
+    <string name="widget_name">油价提醒 · 今日油价</string>
     <string name="widget_description">一眼查看当前油价与下轮调价建议</string>
 </resources>

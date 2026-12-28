@@ -1,6 +1,6 @@
-# 油汐 · YouxiFuel
+# FuelAlert · 油价提醒
 
-一款遵循第一性原理与奥姆剃刀原则打磨的原生 Android 油价监控与调价提醒应用（Kotlin + Jetpack Compose）。
+一款遵循第一性原理与奥姆剃刀原则打磨的原生 Android 油价监控与调价提醒应用（Kotlin + Jetpack Compose），与 `FrostAlert车霜提醒`、`HazeAlert雾霾提醒` 组成统一车主实用工具系列。
 
 ## 核心特性
 
@@ -14,4 +14,4 @@
 
 - Kotlin 2.1 + Jetpack Compose (Material 3) + Custom Canvas
 - OkHttp + Coroutines + WorkManager + Native AppWidget
-- 零冗余重型依赖，启用 R8 代码压缩与资源裁剪
+- 包名：`com.francis.fuelalert`，启用 R8 代码压缩与资源裁剪

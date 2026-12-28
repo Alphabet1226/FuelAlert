@@ -1,8 +1,8 @@
-package com.youxi.fuel
+package com.francis.fuelalert
 
-import com.youxi.fuel.data.AdjustmentDirection
-import com.youxi.fuel.data.FormatUtils
-import com.youxi.fuel.data.FuelApiClient
+import com.francis.fuelalert.data.AdjustmentDirection
+import com.francis.fuelalert.data.FormatUtils
+import com.francis.fuelalert.data.FuelApiClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
