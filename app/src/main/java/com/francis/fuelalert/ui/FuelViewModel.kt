@@ -127,7 +127,7 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (AlertSettings) -> AlertSettings) {
         val next = transform(_uiState.value.settings)
         repo.saveSettings(next)
-        FuelMonitorWorker.syncSchedule(getApplication(), next.enabled)
+        FuelMonitorWorker.syncSchedule(getApplication(), next.enabled, next.leadHours)
         _uiState.update { it.copy(settings = next) }
     }
 

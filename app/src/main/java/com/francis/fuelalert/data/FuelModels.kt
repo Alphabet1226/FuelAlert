@@ -190,6 +190,17 @@ object FormatUtils {
     }
 
     fun yuanOneDecimal(value: Double): String = "¥%.1f".format(value)
+
+    fun leadTime(hours: Int): String {
+        val safe = hours.coerceAtLeast(1)
+        val days = safe / 24
+        val remHours = safe % 24
+        return when {
+            days > 0 && remHours == 0 -> "$days 天"
+            days > 0 -> "$days 天 $remHours 小时"
+            else -> "$safe 小时"
+        }
+    }
 }
 
 object ProvinceDirectory {

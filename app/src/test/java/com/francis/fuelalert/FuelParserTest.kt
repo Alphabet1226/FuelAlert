@@ -99,4 +99,14 @@ class FuelParserTest {
         assertEquals("7.75", FormatUtils.price(list[0].p92))
         assertEquals("-0.22", FormatUtils.signedDelta(list[0].d92))
     }
+
+    @Test
+    fun formatLeadTime_handlesDaysAndHoursCleanly() {
+        assertEquals("12 小时", FormatUtils.leadTime(12))
+        assertEquals("1 天", FormatUtils.leadTime(24))
+        assertEquals("3 天", FormatUtils.leadTime(72))
+        assertEquals("1 天 12 小时", FormatUtils.leadTime(36))
+        assertEquals("2 天 6 小时", FormatUtils.leadTime(54))
+        assertEquals("1 小时", FormatUtils.leadTime(0))
+    }
 }

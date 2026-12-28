@@ -11,5 +11,6 @@ captures/
 .cxx/
 *.jks
 *.keystore
+keystore
 keystore/
 release/*.apk

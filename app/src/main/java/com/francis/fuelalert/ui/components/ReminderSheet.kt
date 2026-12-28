@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +48,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +76,7 @@ fun ReminderConfigSheet(
     currentPrice: Double?,
     hasNotificationPermission: Boolean,
     onRequestPermission: () -> Unit,
+    onSelectGrade: (FuelGrade) -> Unit,
     onUpdateSettings: ((AlertSettings) -> AlertSettings) -> Unit,
     onSendTestAlert: () -> Unit,
     onDismiss: () -> Unit
@@ -120,6 +124,32 @@ fun ReminderConfigSheet(
             )
 
             Spacer(modifier = Modifier.height(18.dp))
+
+            // Vehicle Fuel Grade Selector (moved from home screen)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "常用油品",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.inkPrimary
+                )
+                Text(
+                    text = "首页仅展示所选标号",
+                    fontSize = 12.sp,
+                    color = colors.inkTertiary
+                )
+            }
+            Spacer(modifier = Modifier.height(9.dp))
+            FuelGradeSelector(
+                selectedGrade = selectedGrade,
+                onSelect = onSelectGrade
+            )
+
+            HorizontalDivider(color = colors.borderSubtle, modifier = Modifier.padding(vertical = 13.dp))
 
             // Permission callout if denied
             if (!hasNotificationPermission) {
@@ -178,23 +208,174 @@ fun ReminderConfigSheet(
                 Column {
                     HorizontalDivider(color = colors.borderSubtle, modifier = Modifier.padding(vertical = 13.dp))
 
-                    // Unified Braun Segmented Track: Lead Time
-                    Text(
-                        text = "调价窗口提前提醒",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.inkPrimary
-                    )
+                    // Unified Braun Segmented Track: Lead Time (supports custom days & hours)
+                    val presetLeadOptions = listOf(72 to "3天", 24 to "1天", 12 to "12h", 6 to "6h")
+                    val presetLeadValues = remember { presetLeadOptions.map { it.first } }
+                    var customLeadExpanded by remember {
+                        mutableStateOf(settings.leadHours !in presetLeadValues)
+                    }
+                    val isCustomLeadActive = customLeadExpanded || settings.leadHours !in presetLeadValues
+                    val leadSelectedIndex = if (isCustomLeadActive) {
+                        presetLeadOptions.size
+                    } else {
+                        presetLeadValues.indexOf(settings.leadHours).coerceAtLeast(0)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "调价窗口提前提醒",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.inkPrimary
+                        )
+                        Text(
+                            text = FormatUtils.leadTime(settings.leadHours),
+                            fontSize = 12.sp,
+                            color = colors.inkTertiary,
+                            style = TextStyle(fontFeatureSettings = "tnum")
+                        )
+                    }
                     Spacer(modifier = Modifier.height(9.dp))
-                    val leadOptions = listOf(24 to "提前 24h", 12 to "提前 12h", 6 to "提前 6h")
                     TactileSegmentedControl(
-                        items = leadOptions.map { it.second },
-                        selectedIndex = leadOptions.indexOfFirst { it.first == settings.leadHours }.coerceAtLeast(0),
+                        items = presetLeadOptions.map { it.second } + "自定义",
+                        selectedIndex = leadSelectedIndex,
                         onSelect = { idx ->
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onUpdateSettings { it.copy(leadHours = leadOptions[idx].first) }
+                            if (idx < presetLeadOptions.size) {
+                                customLeadExpanded = false
+                                onUpdateSettings { it.copy(leadHours = presetLeadOptions[idx].first) }
+                            } else {
+                                customLeadExpanded = true
+                            }
                         }
                     )
+
+                    AnimatedVisibility(
+                        visible = isCustomLeadActive,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        val safeTotal = settings.leadHours.coerceIn(1, 240)
+                        val days = safeTotal / 24
+                        val remHours = safeTotal % 24
+                        Column {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(colors.segmentTrack)
+                                    .border(
+                                        width = if (colors.isDark) 1.dp else 0.dp,
+                                        color = if (colors.isDark) colors.border else Color.Transparent,
+                                        shape = RoundedCornerShape(15.dp)
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 11.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "自定义提前时长",
+                                        fontSize = 11.sp,
+                                        color = colors.inkSecondary
+                                    )
+                                    Text(
+                                        text = "调价前 ${FormatUtils.leadTime(safeTotal)}",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.inkPrimary,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // Days stepper (0..10)
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        StepperButton(
+                                            icon = Icons.Rounded.Remove,
+                                            contentDesc = "减少1天",
+                                            enabled = safeTotal > 24
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            val next = (safeTotal - 24).coerceAtLeast(1)
+                                            onUpdateSettings { it.copy(leadHours = next) }
+                                        }
+                                        Text(
+                                            text = "$days 天",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.inkPrimary,
+                                            style = TextStyle(fontFeatureSettings = "tnum")
+                                        )
+                                        StepperButton(
+                                            icon = Icons.Rounded.Add,
+                                            contentDesc = "增加1天",
+                                            enabled = days < 10
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            val next = (safeTotal + 24).coerceAtMost(240)
+                                            onUpdateSettings { it.copy(leadHours = next) }
+                                        }
+                                    }
+
+                                    VerticalDivider(
+                                        color = colors.borderSubtle,
+                                        thickness = 1.dp,
+                                        modifier = Modifier
+                                            .height(26.dp)
+                                            .padding(horizontal = 12.dp)
+                                    )
+
+                                    // Hours stepper (0..23, carries/borrows days cleanly)
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        StepperButton(
+                                            icon = Icons.Rounded.Remove,
+                                            contentDesc = "减少1小时",
+                                            enabled = safeTotal > 1
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            val next = (safeTotal - 1).coerceAtLeast(1)
+                                            onUpdateSettings { it.copy(leadHours = next) }
+                                        }
+                                        Text(
+                                            text = "$remHours 时",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.inkPrimary,
+                                            style = TextStyle(fontFeatureSettings = "tnum")
+                                        )
+                                        StepperButton(
+                                            icon = Icons.Rounded.Add,
+                                            contentDesc = "增加1小时",
+                                            enabled = safeTotal < 240
+                                        ) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            val next = (safeTotal + 1).coerceAtMost(240)
+                                            onUpdateSettings { it.copy(leadHours = next) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
@@ -429,9 +610,11 @@ private fun TactileSegmentedControl(
                 ) {
                     Text(
                         text = label,
-                        fontSize = 13.sp,
+                        fontSize = if (items.size >= 5) 12.sp else 13.sp,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         color = textColor,
+                        maxLines = 1,
+                        softWrap = false,
                         style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
@@ -486,6 +669,7 @@ private fun SettingSwitchRow(
 private fun StepperButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDesc: String,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val colors = YouxiTheme.colors
@@ -493,15 +677,19 @@ private fun StepperButton(
         modifier = Modifier
             .size(34.dp)
             .clip(CircleShape)
-            .background(colors.segmentThumb)
-            .border(1.dp, colors.segmentThumbBorder, CircleShape)
-            .clickable(onClick = onClick),
+            .background(if (enabled) colors.segmentThumb else colors.segmentThumb.copy(alpha = 0.4f))
+            .border(
+                1.dp,
+                if (enabled) colors.segmentThumbBorder else colors.borderSubtle,
+                CircleShape
+            )
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDesc,
-            tint = colors.inkPrimary,
+            tint = if (enabled) colors.inkPrimary else colors.inkTertiary.copy(alpha = 0.5f),
             modifier = Modifier.size(17.dp)
         )
     }

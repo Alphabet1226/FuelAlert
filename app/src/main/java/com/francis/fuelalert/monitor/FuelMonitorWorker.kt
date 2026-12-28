@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.francis.fuelalert.data.AdjustmentDirection
 import com.francis.fuelalert.data.FuelRepository
+import com.francis.fuelalert.data.FuelStorage
 import java.util.concurrent.TimeUnit
 
 class FuelMonitorWorker(
@@ -66,18 +67,28 @@ class FuelMonitorWorker(
     companion object {
         private const val WORK_NAME = "fuelalert_periodic_monitor"
 
-        fun syncSchedule(context: Context, enabled: Boolean) {
+        fun syncSchedule(
+            context: Context,
+            enabled: Boolean,
+            leadHours: Int = FuelStorage(context).loadSettings().leadHours
+        ) {
             val wm = WorkManager.getInstance(context)
             if (!enabled) {
                 wm.cancelUniqueWork(WORK_NAME)
                 return
             }
+            val (intervalHours, flexMinutes) = when {
+                leadHours <= 6 -> 1L to 15L
+                leadHours <= 12 -> 2L to 20L
+                leadHours <= 24 -> 4L to 30L
+                else -> 6L to 45L
+            }
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
             val request = PeriodicWorkRequestBuilder<FuelMonitorWorker>(
-                6, TimeUnit.HOURS,
-                45, TimeUnit.MINUTES
+                intervalHours, TimeUnit.HOURS,
+                flexMinutes, TimeUnit.MINUTES
             )
                 .setConstraints(constraints)
                 .build()

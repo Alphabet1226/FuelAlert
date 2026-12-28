@@ -69,7 +69,6 @@ import com.francis.fuelalert.data.PriceHistoryPoint
 import com.francis.fuelalert.data.WindowForecast
 import com.francis.fuelalert.ui.FuelUiState
 import com.francis.fuelalert.ui.components.CycleTickGauge
-import com.francis.fuelalert.ui.components.FuelGradeSelector
 import com.francis.fuelalert.ui.components.InteractivePriceTrendChart
 import com.francis.fuelalert.ui.components.ProvincePickerSheet
 import com.francis.fuelalert.ui.components.ReminderConfigSheet
@@ -142,7 +141,7 @@ fun FuelHomeScreen(
                     onReminderClick = { showReminderSheet = true }
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
                 when {
                     state.isLoading && state.snapshot == null -> {
@@ -160,15 +159,7 @@ fun FuelHomeScreen(
                         if (provincePrices != null) {
                             val currentPrice = provincePrices.priceOf(state.selectedGrade)
 
-                            // 2. Fuel Grade Segmented Selector
-                            FuelGradeSelector(
-                                selectedGrade = state.selectedGrade,
-                                onSelect = onSelectGrade
-                            )
-
-                            Spacer(modifier = Modifier.height(18.dp))
-
-                            // 3. Editorial Hero Price Stage
+                            // 2. Editorial Hero Price Stage (selected grade only; switch in settings)
                             HeroPriceStage(
                                 price = currentPrice,
                                 lastDelta = provincePrices.deltaOf(state.selectedGrade),
@@ -178,18 +169,18 @@ fun FuelHomeScreen(
                                 onTankClick = { showReminderSheet = true }
                             )
 
-                            Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(24.dp))
 
-                            // 4. The Crown Jewel: Next Adjustment Verdict & 10-Day Cycle Card
+                            // 3. The Crown Jewel: Next Adjustment Verdict & 10-Day Cycle Card
                             NextWindowVerdictCard(
                                 forecast = snap.forecast,
                                 currentPrice = currentPrice,
                                 tankLiters = state.settings.tankCapacityLiters
                             )
 
-                            Spacer(modifier = Modifier.height(11.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
 
-                            // 5. Historical Trend Sparkline Card
+                            // 4. Historical Trend Sparkline Card
                             val spread98 = (provincePrices.p98 ?: (provincePrices.p95 + 1.0)) - provincePrices.p95
                             HistoryTrendCard(
                                 history = snap.history,
@@ -199,9 +190,9 @@ fun FuelHomeScreen(
                                 isHistoryLoading = state.isHistoryLoading
                             )
 
-                            Spacer(modifier = Modifier.height(11.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
 
-                            // 6. Silent Guardian Reminder Bar
+                            // 5. Silent Guardian Reminder Bar
                             ReminderStatusCard(
                                 settings = state.settings,
                                 grade = state.selectedGrade,
@@ -209,7 +200,7 @@ fun FuelHomeScreen(
                                 onClick = { showReminderSheet = true }
                             )
 
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(18.dp))
 
                             // Subtle Footer Timestamp
                             SyncFooter(
@@ -244,6 +235,7 @@ fun FuelHomeScreen(
             currentPrice = currentPrice,
             hasNotificationPermission = hasNotificationPermission,
             onRequestPermission = onRequestNotificationPermission,
+            onSelectGrade = onSelectGrade,
             onUpdateSettings = onUpdateSettings,
             onSendTestAlert = onSendTestAlert,
             onDismiss = { showReminderSheet = false }
@@ -304,16 +296,6 @@ private fun TopHeaderBar(
                 modifier = Modifier.size(16.dp)
             )
         }
-
-        // Center: Quiet Editorial Brand Mark
-        Text(
-            text = "FUEL ALERT",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 2.2.sp,
-            color = colors.inkTertiary,
-            modifier = Modifier.align(Alignment.Center)
-        )
 
         // Right: Alert Settings Button
         Box(
@@ -893,7 +875,7 @@ private fun ReminderStatusCard(
         !settings.enabled -> "已暂停后台监控 · 点击开启"
         !hasPermission -> "需允许通知权限才能推送提醒"
         else -> buildString {
-            append("调价前 ${settings.leadHours} 小时通知")
+            append("调价前 ${FormatUtils.leadTime(settings.leadHours)}通知")
             if (settings.onlyNotifyOnRise) append(" · 仅看涨")
             if (settings.targetPriceEnabled) {
                 append(" · ${grade.shortLabel} ≤ ¥${FormatUtils.price(settings.targetPrice)}")

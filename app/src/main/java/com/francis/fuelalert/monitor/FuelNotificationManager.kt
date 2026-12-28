@@ -98,7 +98,11 @@ object FuelNotificationManager {
             "，${settings.tankCapacityLiters}L ${verb} ${FormatUtils.yuanOneDecimal(tankImpact)}"
         } else ""
 
-        val timeClause = if (hoursLeft <= 48) "距调价仅剩约 ${hoursLeft} 小时" else "窗口 ${forecast.nextWindowLabel}"
+        val timeClause = if (hoursLeft <= 72) {
+            "距调价仅剩约 ${FormatUtils.leadTime(hoursLeft.toInt())}"
+        } else {
+            "窗口 ${forecast.nextWindowLabel}"
+        }
         val body = "${provincePrices.province} ${grade.shortLabel} 现价 ¥${FormatUtils.price(currentPrice)}/L · $deltaText$savingsClause（$timeClause）"
 
         val accentColor = when (forecast.direction) {
