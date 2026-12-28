@@ -1,4 +1,5 @@
 import java.io.File
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -23,17 +24,29 @@ android {
         }
     }
 
-    val releaseKeystorePath = System.getenv("FUELALERT_KEYSTORE_PATH")
-        ?: "${System.getProperty("user.home")}/.android/fuelalert-release.jks"
-    val releaseKeystoreFile = File(releaseKeystorePath)
+    val keystorePropsFile = rootProject.file("keystore/keystore.properties")
+    val keystoreProps = Properties().apply {
+        if (keystorePropsFile.exists()) {
+            keystorePropsFile.inputStream().use { load(it) }
+        }
+    }
+    val releaseKeystoreFile = System.getenv("FUELALERT_KEYSTORE_PATH")?.let(::File)
+        ?: keystoreProps.getProperty("storeFile")?.let { rootProject.file("keystore/$it") }
+        ?: rootProject.file("keystore/fuelalert.jks")
 
     signingConfigs {
         if (releaseKeystoreFile.exists()) {
             create("release") {
                 storeFile = releaseKeystoreFile
-                storePassword = System.getenv("FUELALERT_STORE_PASSWORD") ?: "fuelalert2026"
-                keyAlias = System.getenv("FUELALERT_KEY_ALIAS") ?: "fuelalert"
-                keyPassword = System.getenv("FUELALERT_KEY_PASSWORD") ?: "fuelalert2026"
+                storePassword = System.getenv("FUELALERT_STORE_PASSWORD")
+                    ?: keystoreProps.getProperty("storePassword")
+                    ?: "fuelalert2026"
+                keyAlias = System.getenv("FUELALERT_KEY_ALIAS")
+                    ?: keystoreProps.getProperty("keyAlias")
+                    ?: "fuelalert"
+                keyPassword = System.getenv("FUELALERT_KEY_PASSWORD")
+                    ?: keystoreProps.getProperty("keyPassword")
+                    ?: "fuelalert2026"
             }
         }
     }
