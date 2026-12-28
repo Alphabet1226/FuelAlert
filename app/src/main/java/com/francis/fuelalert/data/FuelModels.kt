@@ -152,6 +152,7 @@ data class WindowForecast(
 data class AlertSettings(
     val enabled: Boolean = true,
     val leadHoursList: List<Int> = listOf(24, 6),
+    val quietHoursShift: Boolean = true,
     val onlyNotifyOnRise: Boolean = false,
     val targetPriceEnabled: Boolean = false,
     val targetPrice: Double = 7.50,

@@ -3,14 +3,16 @@ package com.francis.fuelalert.monitor
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.francis.fuelalert.data.AdjustmentDirection
 import com.francis.fuelalert.data.FuelRepository
 import com.francis.fuelalert.data.FuelStorage
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 class FuelMonitorWorker(
@@ -66,11 +68,22 @@ class FuelMonitorWorker(
             }
         }
 
+        // 3. Schedule the next single wake-up at the exact upcoming reminder node or daily calibration
+        syncSchedule(
+            context = applicationContext,
+            enabled = true,
+            nextWindowMillis = forecast.nextWindowEpochMillis,
+            leadHoursList = settings.leadHoursList,
+            quietHoursShift = settings.quietHoursShift
+        )
+
         return Result.success()
     }
 
     companion object {
-        private const val WORK_NAME = "fuelalert_periodic_monitor"
+        private const val LEGACY_PERIODIC_WORK_NAME = "fuelalert_periodic_monitor"
+        private const val WORK_NAME = "fuelalert_smart_node_monitor"
+        private val CHINA_ZONE: ZoneId = ZoneId.of("Asia/Shanghai")
 
         internal fun selectWindowKeysToNotify(
             windowLabel: String,
@@ -87,35 +100,106 @@ class FuelMonitorWorker(
             return dueKeys.filterNot { it in alreadyNotifiedKeys }
         }
 
+        /**
+         * Shifts triggers falling inside 23:00–07:30 (China time) to 08:00 the morning of/after,
+         * unless doing so would push the alert within 30 minutes of the adjustment window.
+         */
+        internal fun adjustForQuietHours(
+            rawTriggerMillis: Long,
+            windowMillis: Long,
+            zone: ZoneId = CHINA_ZONE
+        ): Long {
+            val dt = Instant.ofEpochMilli(rawTriggerMillis).atZone(zone).toLocalDateTime()
+            val inQuietHours = dt.hour >= 23 || dt.hour < 7 || (dt.hour == 7 && dt.minute < 30)
+            if (!inQuietHours) return rawTriggerMillis
+
+            val shiftedDate = if (dt.hour >= 23) dt.toLocalDate().plusDays(1) else dt.toLocalDate()
+            val shiftedMillis = shiftedDate.atTime(8, 0).atZone(zone).toInstant().toEpochMilli()
+            return if (shiftedMillis < windowMillis - 30 * 60_000L) shiftedMillis else rawTriggerMillis
+        }
+
+        /**
+         * Computes the single optimal next wake-up timestamp:
+         * earliest future reminder node (with optional quiet-hours shift), post-window sync (+30 min),
+         * or daily daytime calibration (09:00, >= 12h away).
+         */
+        internal fun computeNextWakeupMillis(
+            nowMillis: Long,
+            nextWindowMillis: Long?,
+            leadHoursList: List<Int>,
+            quietHoursShift: Boolean,
+            zone: ZoneId = CHINA_ZONE
+        ): Long {
+            val minFuture = nowMillis + 60_000L
+            val candidates = mutableListOf<Long>()
+
+            if (nextWindowMillis != null && nextWindowMillis > nowMillis) {
+                for (hours in leadHoursList) {
+                    if (hours <= 0) continue
+                    val raw = nextWindowMillis - hours * 3_600_000L
+                    val adjusted = if (quietHoursShift) {
+                        adjustForQuietHours(raw, nextWindowMillis, zone)
+                    } else {
+                        raw
+                    }
+                    if (adjusted > minFuture) {
+                        candidates.add(adjusted)
+                    }
+                }
+                // Sync shortly after the window closes to pick up the new official prices & next date
+                val postWindow = nextWindowMillis + 30 * 60_000L
+                if (postWindow > minFuture) {
+                    candidates.add(postWindow)
+                }
+            }
+
+            // Daily daytime calibration at 09:00 (>= 12h from now) to catch holiday shifts & refresh widget
+            val nowDt = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDateTime()
+            var calDt = nowDt.toLocalDate().atTime(9, 0)
+            if (calDt.atZone(zone).toInstant().toEpochMilli() < nowMillis + 12 * 3_600_000L) {
+                calDt = calDt.plusDays(1)
+            }
+            candidates.add(calDt.atZone(zone).toInstant().toEpochMilli())
+
+            return candidates.minOrNull() ?: (nowMillis + 24 * 3_600_000L)
+        }
+
         fun syncSchedule(
             context: Context,
             enabled: Boolean,
-            minLeadHours: Int = FuelStorage(context).loadSettings().minLeadHours
+            nextWindowMillis: Long? = FuelStorage(context).loadSnapshot()?.forecast?.nextWindowEpochMillis,
+            leadHoursList: List<Int> = FuelStorage(context).loadSettings().leadHoursList,
+            quietHoursShift: Boolean = FuelStorage(context).loadSettings().quietHoursShift
         ) {
             val wm = WorkManager.getInstance(context)
+            // Always cancel the legacy periodic poller on upgrade
+            wm.cancelUniqueWork(LEGACY_PERIODIC_WORK_NAME)
+
             if (!enabled) {
                 wm.cancelUniqueWork(WORK_NAME)
                 return
             }
-            val (intervalHours, flexMinutes) = when {
-                minLeadHours <= 6 -> 1L to 15L
-                minLeadHours <= 12 -> 2L to 20L
-                minLeadHours <= 24 -> 4L to 30L
-                else -> 6L to 45L
-            }
+
+            val now = System.currentTimeMillis()
+            val nextWakeup = computeNextWakeupMillis(
+                nowMillis = now,
+                nextWindowMillis = nextWindowMillis,
+                leadHoursList = leadHoursList,
+                quietHoursShift = quietHoursShift
+            )
+            val delayMillis = (nextWakeup - now).coerceAtLeast(60_000L)
+
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
-            val request = PeriodicWorkRequestBuilder<FuelMonitorWorker>(
-                intervalHours, TimeUnit.HOURS,
-                flexMinutes, TimeUnit.MINUTES
-            )
+            val request = OneTimeWorkRequestBuilder<FuelMonitorWorker>()
+                .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
                 .setConstraints(constraints)
                 .build()
 
-            wm.enqueueUniquePeriodicWork(
+            wm.enqueueUniqueWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.UPDATE,
+                ExistingWorkPolicy.REPLACE,
                 request
             )
         }

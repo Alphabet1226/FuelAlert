@@ -36,6 +36,7 @@ class FuelStorage(context: Context) {
         return AlertSettings(
             enabled = prefs.getBoolean(KEY_ALERT_ENABLED, true),
             leadHoursList = leadHoursList,
+            quietHoursShift = prefs.getBoolean(KEY_QUIET_HOURS_SHIFT, true),
             onlyNotifyOnRise = prefs.getBoolean(KEY_ONLY_RISE, false),
             targetPriceEnabled = prefs.getBoolean(KEY_TARGET_ENABLED, false),
             targetPrice = prefs.getFloat(KEY_TARGET_PRICE, 7.50f).toDouble(),
@@ -52,6 +53,7 @@ class FuelStorage(context: Context) {
         prefs.edit()
             .putBoolean(KEY_ALERT_ENABLED, settings.enabled)
             .putString(KEY_LEAD_HOURS_LIST, normalized.joinToString(","))
+            .putBoolean(KEY_QUIET_HOURS_SHIFT, settings.quietHoursShift)
             .putBoolean(KEY_ONLY_RISE, settings.onlyNotifyOnRise)
             .putBoolean(KEY_TARGET_ENABLED, settings.targetPriceEnabled)
             .putFloat(KEY_TARGET_PRICE, settings.targetPrice.toFloat())
@@ -201,6 +203,7 @@ class FuelStorage(context: Context) {
         private const val KEY_ALERT_ENABLED = "alert_enabled"
         private const val KEY_LEAD_HOURS = "alert_lead_hours"
         private const val KEY_LEAD_HOURS_LIST = "alert_lead_hours_list"
+        private const val KEY_QUIET_HOURS_SHIFT = "alert_quiet_hours_shift"
         private const val KEY_ONLY_RISE = "alert_only_rise"
         private const val KEY_TARGET_ENABLED = "alert_target_enabled"
         private const val KEY_TARGET_PRICE = "alert_target_price"

@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 class FuelParserTest {
 
@@ -160,5 +161,51 @@ class FuelParserTest {
             alreadyNotifiedKeys = notified
         )
         assertTrue(fourth.isEmpty())
+    }
+
+    @Test
+    fun smartWakeupAndQuietHoursShift_behavesAccurately() {
+        val zone = ZoneId.of("Asia/Shanghai")
+        val windowMillis = LocalDateTime.of(2027, 1, 9, 0, 0).atZone(zone).toInstant().toEpochMilli()
+
+        // 24h before Jan 9 00:00 -> Jan 8 00:00 -> shifts to Jan 8 08:00
+        val raw24h = windowMillis - 24 * 3_600_000L
+        val shifted24h = FuelMonitorWorker.adjustForQuietHours(raw24h, windowMillis, zone)
+        assertEquals(
+            LocalDateTime.of(2027, 1, 8, 8, 0).atZone(zone).toInstant().toEpochMilli(),
+            shifted24h
+        )
+
+        // 1h before Jan 9 00:00 -> Jan 8 23:00 -> would pass deadline if shifted, so kept
+        val raw1h = windowMillis - 1 * 3_600_000L
+        assertEquals(raw1h, FuelMonitorWorker.adjustForQuietHours(raw1h, windowMillis, zone))
+
+        // On Jan 8 10:00 with [24, 6]: next wakeup should be exact 6h node (Jan 8 18:00)
+        val nowOnDay = LocalDateTime.of(2027, 1, 8, 10, 0).atZone(zone).toInstant().toEpochMilli()
+        val wakeup = FuelMonitorWorker.computeNextWakeupMillis(
+            nowMillis = nowOnDay,
+            nextWindowMillis = windowMillis,
+            leadHoursList = listOf(24, 6),
+            quietHoursShift = true,
+            zone = zone
+        )
+        assertEquals(
+            LocalDateTime.of(2027, 1, 8, 18, 0).atZone(zone).toInstant().toEpochMilli(),
+            wakeup
+        )
+
+        // Far away (Dec 28 17:30): next wakeup is next day 09:00 calibration (1x/day max)
+        val farNow = LocalDateTime.of(2026, 12, 28, 17, 30).atZone(zone).toInstant().toEpochMilli()
+        val farWakeup = FuelMonitorWorker.computeNextWakeupMillis(
+            nowMillis = farNow,
+            nextWindowMillis = windowMillis,
+            leadHoursList = listOf(24, 6),
+            quietHoursShift = true,
+            zone = zone
+        )
+        assertEquals(
+            LocalDateTime.of(2026, 12, 29, 9, 0).atZone(zone).toInstant().toEpochMilli(),
+            farWakeup
+        )
     }
 }

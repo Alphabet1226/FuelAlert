@@ -502,11 +502,13 @@ private fun NextWindowVerdictCard(
     val totalHours = remainingMillis / 3_600_000L
     val remDays = totalHours / 24L
     val remHours = totalHours % 24L
-    val countdownLabel = when {
-        remainingMillis <= 0L -> "窗口即将开启"
-        remDays > 0 -> "${remDays}天${remHours}时后调价"
-        else -> "${max(1L, remHours)}小时后调价"
+    val countdownValue = when {
+        remainingMillis <= 0L -> "即将开启"
+        remDays > 0 && remHours > 0 -> "${remDays} 天 ${remHours} 小时"
+        remDays > 0 -> "${remDays} 天"
+        else -> "${max(1L, remHours)} 小时"
     }
+    val countdownSuffix = if (remainingMillis <= 0L) "" else "后调价"
 
     val tankImpact = forecast.tankImpactYuan(tankLiters)
     val projectedFullTank = remember(currentPrice, tankLiters, forecast) {
@@ -525,56 +527,93 @@ private fun NextWindowVerdictCard(
             .clip(RoundedCornerShape(22.dp))
             .background(colors.surface)
             .border(1.dp, colors.border, RoundedCornerShape(22.dp))
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        // Row 1: Actionable Verdict + Calm Neutral Countdown
+        // Row 1: Actionable Verdict Headline
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(semanticColor)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = forecast.actionHeadline(),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.inkPrimary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Row 2: Prominent Countdown Numeral + Exact Date Pill
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Bottom
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(semanticColor)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = forecast.actionHeadline(),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.inkPrimary
+                    text = countdownValue,
+                    fontSize = 24.sp,
+                    lineHeight = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                    color = if (remainingMillis in 1L..24 * 3_600_000L) semanticColor else colors.inkPrimary,
+                    maxLines = 1,
+                    style = TextStyle(
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    )
                 )
+                if (countdownSuffix.isNotEmpty()) {
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = countdownSuffix,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.inkSecondary,
+                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                        modifier = Modifier.padding(bottom = 3.dp)
+                    )
+                }
             }
 
             Box(
                 modifier = Modifier
+                    .padding(bottom = 2.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .background(colors.surfaceRecessed)
-                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = countdownLabel,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.inkSecondary,
-                    style = TextStyle(fontFeatureSettings = "tnum")
+                    text = forecast.nextWindowLabel,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.inkPrimary,
+                    style = TextStyle(
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    )
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(13.dp))
 
-        // Row 2: 10-Working-Day Precision Chronometer Bar
+        // Row 3: 10-Working-Day Precision Chronometer Bar
         CycleTickGauge(
             currentDay = forecast.cycleDayIndex,
             totalDays = forecast.cycleTotalDays,
             direction = forecast.direction
         )
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -582,68 +621,98 @@ private fun NextWindowVerdictCard(
         ) {
             Text(
                 text = "本轮第 ${forecast.cycleDayIndex} / ${forecast.cycleTotalDays} 个工作日",
-                fontSize = 11.sp,
-                color = colors.inkTertiary,
+                fontSize = 12.sp,
+                color = colors.inkSecondary,
                 style = TextStyle(fontFeatureSettings = "tnum")
             )
             Text(
-                text = forecast.nextWindowLabel,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.inkSecondary,
-                style = TextStyle(fontFeatureSettings = "tnum")
+                text = if (forecast.isEstimatedWindow) "按 10 工作日周期推算" else "发改委调价窗口",
+                fontSize = 12.sp,
+                color = colors.inkTertiary
             )
         }
 
         HorizontalDivider(
             color = colors.borderSubtle,
             thickness = 1.dp,
-            modifier = Modifier.padding(vertical = 11.dp)
+            modifier = Modifier.padding(vertical = 13.dp)
         )
 
-        // Row 3: Symmetrical top-aligned quantitative readouts
+        // Row 4: High-legibility quantitative readouts
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.Top
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1.1f)) {
                 Text(
                     text = "下轮预计幅度",
-                    fontSize = 11.sp,
-                    color = colors.inkTertiary,
+                    fontSize = 12.sp,
+                    color = colors.inkSecondary,
                     style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                 )
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 val directionPrefix = when (forecast.direction) {
                     AdjustmentDirection.UP -> "上调 "
                     AdjustmentDirection.DOWN -> "下调 "
                     AdjustmentDirection.HOLD -> "预计搁浅"
                     AdjustmentDirection.UNKNOWN -> "测算中"
                 }
-                val literStr = when (forecast.direction) {
-                    AdjustmentDirection.UP -> forecast.literRangeFormatted("+")?.let { "$it 元/升" }
-                    AdjustmentDirection.DOWN -> forecast.literRangeFormatted("-")?.let { "$it 元/升" }
+                val literValue = when (forecast.direction) {
+                    AdjustmentDirection.UP -> forecast.literRangeFormatted("+")
+                    AdjustmentDirection.DOWN -> forecast.literRangeFormatted("-")
                     else -> null
                 }
                 val tonStr = forecast.tonDelta?.let { "${it} 元/吨" }
-                Text(
-                    text = literStr ?: (if (tonStr != null) "$directionPrefix$tonStr" else directionPrefix),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = semanticColor,
-                    style = TextStyle(
-                        fontFeatureSettings = "tnum",
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                if (literValue != null) {
+                    val isRange = literValue.contains("~")
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = literValue,
+                            fontSize = if (isRange) 18.5.sp else 21.sp,
+                            lineHeight = 23.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.5).sp,
+                            color = semanticColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = TextStyle(
+                                fontFeatureSettings = "tnum",
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            )
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "元/升",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = semanticColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = if (tonStr != null) "$directionPrefix$tonStr" else directionPrefix,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = semanticColor,
+                        style = TextStyle(
+                            fontFeatureSettings = "tnum",
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
                     )
-                )
-                if (literStr != null && tonStr != null) {
-                    Spacer(modifier = Modifier.height(3.dp))
+                }
+                if (literValue != null && tonStr != null) {
+                    Spacer(modifier = Modifier.height(5.dp))
                     Text(
                         text = "$directionPrefix$tonStr",
-                        fontSize = 11.sp,
-                        color = colors.inkTertiary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.inkSecondary,
                         style = TextStyle(
                             fontFeatureSettings = "tnum",
                             platformStyle = PlatformTextStyle(includeFontPadding = false)
@@ -657,20 +726,20 @@ private fun NextWindowVerdictCard(
                 thickness = 1.dp,
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    .padding(horizontal = 14.dp, vertical = 2.dp)
             )
 
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(0.95f),
                 horizontalAlignment = Alignment.Start
             ) {
                 Text(
                     text = "${tankLiters}L 满箱差价",
-                    fontSize = 11.sp,
-                    color = colors.inkTertiary,
+                    fontSize = 12.sp,
+                    color = colors.inkSecondary,
                     style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false))
                 )
-                Spacer(modifier = Modifier.height(5.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 val impactText = when {
                     tankImpact == null || forecast.direction == AdjustmentDirection.UNKNOWN -> "待测算"
                     forecast.direction == AdjustmentDirection.HOLD -> "基本持平"
@@ -679,19 +748,24 @@ private fun NextWindowVerdictCard(
                 }
                 Text(
                     text = impactText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp,
+                    lineHeight = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
                     color = colors.inkPrimary,
+                    maxLines = 1,
+                    softWrap = false,
                     style = TextStyle(
                         fontFeatureSettings = "tnum",
                         platformStyle = PlatformTextStyle(includeFontPadding = false)
                     )
                 )
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(5.dp))
                 Text(
-                    text = if (forecast.isEstimatedWindow) "按 10 工作日周期推算" else "调后满箱约 ¥$projectedFullTank",
-                    fontSize = 11.sp,
-                    color = colors.inkTertiary,
+                    text = if (forecast.isEstimatedWindow) "按周期推算" else "调后满箱约 ¥$projectedFullTank",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.inkSecondary,
                     style = TextStyle(
                         fontFeatureSettings = "tnum",
                         platformStyle = PlatformTextStyle(includeFontPadding = false)

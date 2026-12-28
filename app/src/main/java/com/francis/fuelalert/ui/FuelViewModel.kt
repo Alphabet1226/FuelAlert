@@ -59,6 +59,14 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
             }
             val result = repo.refreshLive()
             result.onSuccess { live ->
+                val settings = _uiState.value.settings
+                FuelMonitorWorker.syncSchedule(
+                    context = getApplication(),
+                    enabled = settings.enabled,
+                    nextWindowMillis = live.forecast.nextWindowEpochMillis,
+                    leadHoursList = settings.leadHoursList,
+                    quietHoursShift = settings.quietHoursShift
+                )
                 _uiState.update {
                     it.copy(
                         snapshot = live,
@@ -127,7 +135,13 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (AlertSettings) -> AlertSettings) {
         val next = transform(_uiState.value.settings)
         repo.saveSettings(next)
-        FuelMonitorWorker.syncSchedule(getApplication(), next.enabled, next.minLeadHours)
+        FuelMonitorWorker.syncSchedule(
+            context = getApplication(),
+            enabled = next.enabled,
+            nextWindowMillis = _uiState.value.snapshot?.forecast?.nextWindowEpochMillis,
+            leadHoursList = next.leadHoursList,
+            quietHoursShift = next.quietHoursShift
+        )
         _uiState.update { it.copy(settings = next) }
     }
 

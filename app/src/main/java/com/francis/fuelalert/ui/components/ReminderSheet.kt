@@ -193,7 +193,7 @@ fun ReminderConfigSheet(
             // Master monitoring switch
             SettingSwitchRow(
                 title = "开启后台油价监控",
-                subtitle = "每 6 小时自动核验发改委最新窗口预测",
+                subtitle = "按提醒节点精准唤醒 · 每日最多静默校准 1 次",
                 checked = settings.enabled,
                 onCheckedChange = { enabled ->
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -509,6 +509,18 @@ fun ReminderConfigSheet(
                             color = colors.inkTertiary
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    SettingSwitchRow(
+                        title = "夜间免打扰顺延",
+                        subtitle = "提醒落在 23:00–07:30 时自动顺延至次日 08:00",
+                        checked = settings.quietHoursShift,
+                        onCheckedChange = { shift ->
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onUpdateSettings { it.copy(quietHoursShift = shift) }
+                        }
+                    )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
