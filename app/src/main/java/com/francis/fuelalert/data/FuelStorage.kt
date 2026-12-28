@@ -21,9 +21,21 @@ class FuelStorage(context: Context) {
     }
 
     fun loadSettings(): AlertSettings {
+        val listRaw = prefs.getString(KEY_LEAD_HOURS_LIST, null)
+        val leadHoursList = if (listRaw != null) {
+            listRaw.split(",")
+                .mapNotNull { it.trim().toIntOrNull() }
+                .filter { it in 1..240 }
+                .distinct()
+                .sortedDescending()
+        } else if (prefs.contains(KEY_LEAD_HOURS)) {
+            listOf(prefs.getInt(KEY_LEAD_HOURS, 24).coerceIn(1, 240))
+        } else {
+            listOf(24, 6)
+        }
         return AlertSettings(
             enabled = prefs.getBoolean(KEY_ALERT_ENABLED, true),
-            leadHours = prefs.getInt(KEY_LEAD_HOURS, 24),
+            leadHoursList = leadHoursList,
             onlyNotifyOnRise = prefs.getBoolean(KEY_ONLY_RISE, false),
             targetPriceEnabled = prefs.getBoolean(KEY_TARGET_ENABLED, false),
             targetPrice = prefs.getFloat(KEY_TARGET_PRICE, 7.50f).toDouble(),
@@ -33,9 +45,13 @@ class FuelStorage(context: Context) {
     }
 
     fun saveSettings(settings: AlertSettings) {
+        val normalized = settings.leadHoursList
+            .filter { it in 1..240 }
+            .distinct()
+            .sortedDescending()
         prefs.edit()
             .putBoolean(KEY_ALERT_ENABLED, settings.enabled)
-            .putInt(KEY_LEAD_HOURS, settings.leadHours)
+            .putString(KEY_LEAD_HOURS_LIST, normalized.joinToString(","))
             .putBoolean(KEY_ONLY_RISE, settings.onlyNotifyOnRise)
             .putBoolean(KEY_TARGET_ENABLED, settings.targetPriceEnabled)
             .putFloat(KEY_TARGET_PRICE, settings.targetPrice.toFloat())
@@ -159,10 +175,17 @@ class FuelStorage(context: Context) {
         }.getOrNull()
     }
 
-    fun getLastNotifiedWindowKey(): String? = prefs.getString(KEY_LAST_WINDOW_NOTIFIED, null)
+    fun getNotifiedWindowKeys(): Set<String> {
+        val stored = prefs.getStringSet(KEY_NOTIFIED_WINDOW_KEYS, null)?.toSet()
+        if (stored != null) return stored
+        val legacy = prefs.getString(KEY_LAST_WINDOW_NOTIFIED, null)
+        return if (legacy != null) setOf(legacy) else emptySet()
+    }
 
-    fun setLastNotifiedWindowKey(key: String) {
-        prefs.edit().putString(KEY_LAST_WINDOW_NOTIFIED, key).apply()
+    fun addNotifiedWindowKeys(keys: Collection<String>) {
+        if (keys.isEmpty()) return
+        val updated = (getNotifiedWindowKeys() + keys).toList().takeLast(32).toSet()
+        prefs.edit().putStringSet(KEY_NOTIFIED_WINDOW_KEYS, updated).apply()
     }
 
     fun getLastNotifiedTargetKey(): String? = prefs.getString(KEY_LAST_TARGET_NOTIFIED, null)
@@ -177,6 +200,7 @@ class FuelStorage(context: Context) {
         private const val KEY_GRADE = "selected_grade"
         private const val KEY_ALERT_ENABLED = "alert_enabled"
         private const val KEY_LEAD_HOURS = "alert_lead_hours"
+        private const val KEY_LEAD_HOURS_LIST = "alert_lead_hours_list"
         private const val KEY_ONLY_RISE = "alert_only_rise"
         private const val KEY_TARGET_ENABLED = "alert_target_enabled"
         private const val KEY_TARGET_PRICE = "alert_target_price"
@@ -184,6 +208,7 @@ class FuelStorage(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_SNAPSHOT_JSON = "cached_snapshot_json"
         private const val KEY_LAST_WINDOW_NOTIFIED = "last_window_notified_key"
+        private const val KEY_NOTIFIED_WINDOW_KEYS = "notified_window_keys_set"
         private const val KEY_LAST_TARGET_NOTIFIED = "last_target_notified_key"
     }
 }

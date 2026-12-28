@@ -875,7 +875,7 @@ private fun ReminderStatusCard(
         !settings.enabled -> "已暂停后台监控 · 点击开启"
         !hasPermission -> "需允许通知权限才能推送提醒"
         else -> buildString {
-            append("调价前 ${FormatUtils.leadTime(settings.leadHours)}通知")
+            append(FormatUtils.leadTimeSummary(settings.leadHoursList))
             if (settings.onlyNotifyOnRise) append(" · 仅看涨")
             if (settings.targetPriceEnabled) {
                 append(" · ${grade.shortLabel} ≤ ¥${FormatUtils.price(settings.targetPrice)}")

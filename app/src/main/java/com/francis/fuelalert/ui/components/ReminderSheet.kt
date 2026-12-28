@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -36,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,7 +72,7 @@ import com.francis.fuelalert.data.ThemeMode
 import com.francis.fuelalert.ui.theme.YouxiTheme
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ReminderConfigSheet(
     settings: AlertSettings,
@@ -208,18 +212,17 @@ fun ReminderConfigSheet(
                 Column {
                     HorizontalDivider(color = colors.borderSubtle, modifier = Modifier.padding(vertical = 13.dp))
 
-                    // Unified Braun Segmented Track: Lead Time (supports custom days & hours)
+                    // Multi-select Reminder Lead Time Nodes (e.g. 1天 + 6h simultaneously)
                     val presetLeadOptions = listOf(72 to "3天", 24 to "1天", 12 to "12h", 6 to "6h")
-                    val presetLeadValues = remember { presetLeadOptions.map { it.first } }
-                    var customLeadExpanded by remember {
-                        mutableStateOf(settings.leadHours !in presetLeadValues)
+                    val presetLeadValues = remember { presetLeadOptions.map { it.first }.toSet() }
+                    val selectedLeads = remember(settings.leadHoursList) {
+                        settings.leadHoursList.filter { it in 1..240 }.distinct().sortedDescending()
                     }
-                    val isCustomLeadActive = customLeadExpanded || settings.leadHours !in presetLeadValues
-                    val leadSelectedIndex = if (isCustomLeadActive) {
-                        presetLeadOptions.size
-                    } else {
-                        presetLeadValues.indexOf(settings.leadHours).coerceAtLeast(0)
+                    val customLeads = remember(selectedLeads) {
+                        selectedLeads.filterNot { it in presetLeadValues }
                     }
+                    var customComposerExpanded by remember { mutableStateOf(false) }
+                    var draftLeadHours by remember { mutableIntStateOf(48) }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -233,35 +236,131 @@ fun ReminderConfigSheet(
                             color = colors.inkPrimary
                         )
                         Text(
-                            text = FormatUtils.leadTime(settings.leadHours),
+                            text = if (selectedLeads.isEmpty()) "未开启 · 可多选" else "已选 ${selectedLeads.size} 个 · 可多选",
                             fontSize = 12.sp,
                             color = colors.inkTertiary,
                             style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
                     Spacer(modifier = Modifier.height(9.dp))
-                    TactileSegmentedControl(
-                        items = presetLeadOptions.map { it.second } + "自定义",
-                        selectedIndex = leadSelectedIndex,
-                        onSelect = { idx ->
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            if (idx < presetLeadOptions.size) {
-                                customLeadExpanded = false
-                                onUpdateSettings { it.copy(leadHours = presetLeadOptions[idx].first) }
-                            } else {
-                                customLeadExpanded = true
-                            }
-                        }
-                    )
 
+                    // Row of 4 toggleable preset chips + "+自定义" composer toggle
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        presetLeadOptions.forEach { (hours, label) ->
+                            val isActive = hours in selectedLeads
+                            LeadToggleChip(
+                                label = label,
+                                active = isActive,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val updated = if (isActive) {
+                                        selectedLeads - hours
+                                    } else {
+                                        (selectedLeads + hours).sortedDescending()
+                                    }
+                                    onUpdateSettings { it.copy(leadHoursList = updated) }
+                                }
+                            )
+                        }
+                        val composerBg by animateColorAsState(
+                            targetValue = if (customComposerExpanded) colors.segmentThumb else colors.segmentTrack,
+                            animationSpec = tween(140),
+                            label = "composer_bg"
+                        )
+                        val composerBorder = when {
+                            customComposerExpanded -> colors.inkTertiary.copy(alpha = 0.55f)
+                            colors.isDark -> colors.border
+                            else -> Color.Transparent
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1.18f)
+                                .height(38.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(composerBg)
+                                .border(
+                                    width = if (customComposerExpanded || colors.isDark) 0.9.dp else 0.dp,
+                                    color = composerBorder,
+                                    shape = RoundedCornerShape(11.dp)
+                                )
+                                .clickable {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    customComposerExpanded = !customComposerExpanded
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (customComposerExpanded) "收起" else "+ 自定义",
+                                fontSize = 12.sp,
+                                fontWeight = if (customComposerExpanded) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (customComposerExpanded) colors.inkPrimary else colors.inkSecondary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    // Active custom lead-time chips (removable)
                     AnimatedVisibility(
-                        visible = isCustomLeadActive,
+                        visible = customLeads.isNotEmpty(),
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut()
                     ) {
-                        val safeTotal = settings.leadHours.coerceIn(1, 240)
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            customLeads.forEach { hours ->
+                                Row(
+                                    modifier = Modifier
+                                        .height(32.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.accentPillBg)
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onUpdateSettings {
+                                                it.copy(leadHoursList = selectedLeads - hours)
+                                            }
+                                        }
+                                        .padding(start = 11.dp, end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "提前 ${FormatUtils.leadTimeCompact(hours)}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.accentPillInk,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "移除",
+                                        tint = colors.accentPillInk.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Expandable custom node composer (days + hours dual stepper)
+                    AnimatedVisibility(
+                        visible = customComposerExpanded,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        val safeTotal = draftLeadHours.coerceIn(1, 240)
                         val days = safeTotal / 24
                         val remHours = safeTotal % 24
+                        val alreadyAdded = safeTotal in selectedLeads
                         Column {
                             Spacer(modifier = Modifier.height(10.dp))
                             Column(
@@ -282,7 +381,7 @@ fun ReminderConfigSheet(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "自定义提前时长",
+                                        text = "新增提醒节点",
                                         fontSize = 11.sp,
                                         color = colors.inkSecondary
                                     )
@@ -311,8 +410,7 @@ fun ReminderConfigSheet(
                                             enabled = safeTotal > 24
                                         ) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            val next = (safeTotal - 24).coerceAtLeast(1)
-                                            onUpdateSettings { it.copy(leadHours = next) }
+                                            draftLeadHours = (safeTotal - 24).coerceAtLeast(1)
                                         }
                                         Text(
                                             text = "$days 天",
@@ -327,8 +425,7 @@ fun ReminderConfigSheet(
                                             enabled = days < 10
                                         ) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            val next = (safeTotal + 24).coerceAtMost(240)
-                                            onUpdateSettings { it.copy(leadHours = next) }
+                                            draftLeadHours = (safeTotal + 24).coerceAtMost(240)
                                         }
                                     }
 
@@ -352,8 +449,7 @@ fun ReminderConfigSheet(
                                             enabled = safeTotal > 1
                                         ) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            val next = (safeTotal - 1).coerceAtLeast(1)
-                                            onUpdateSettings { it.copy(leadHours = next) }
+                                            draftLeadHours = (safeTotal - 1).coerceAtLeast(1)
                                         }
                                         Text(
                                             text = "$remHours 时",
@@ -368,13 +464,50 @@ fun ReminderConfigSheet(
                                             enabled = safeTotal < 240
                                         ) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            val next = (safeTotal + 1).coerceAtMost(240)
-                                            onUpdateSettings { it.copy(leadHours = next) }
+                                            draftLeadHours = (safeTotal + 1).coerceAtMost(240)
                                         }
                                     }
                                 }
+                                Spacer(modifier = Modifier.height(11.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (alreadyAdded) colors.surfaceRecessed else colors.accentPillBg
+                                        )
+                                        .clickable(enabled = !alreadyAdded) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onUpdateSettings {
+                                                it.copy(leadHoursList = (selectedLeads + safeTotal).distinct().sortedDescending())
+                                            }
+                                            customComposerExpanded = false
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (alreadyAdded) {
+                                            "已在提醒列表中"
+                                        } else {
+                                            "添加「提前 ${FormatUtils.leadTimeCompact(safeTotal)}」"
+                                        },
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (alreadyAdded) colors.inkTertiary else colors.accentPillInk
+                                    )
+                                }
                             }
                         }
+                    }
+
+                    if (selectedLeads.isEmpty() && settings.targetPriceEnabled) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "当前仅启用目标低价提醒",
+                            fontSize = 11.sp,
+                            color = colors.inkTertiary
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -550,6 +683,49 @@ fun ReminderConfigSheet(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LeadToggleChip(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colors = YouxiTheme.colors
+    val bg by animateColorAsState(
+        targetValue = if (active) colors.accentPillBg else colors.segmentTrack,
+        animationSpec = tween(140),
+        label = "lead_chip_bg"
+    )
+    val ink by animateColorAsState(
+        targetValue = if (active) colors.accentPillInk else colors.inkSecondary,
+        animationSpec = tween(140),
+        label = "lead_chip_ink"
+    )
+    Box(
+        modifier = modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(bg)
+            .border(
+                width = if (!active && colors.isDark) 0.9.dp else 0.dp,
+                color = if (!active && colors.isDark) colors.border else Color.Transparent,
+                shape = RoundedCornerShape(11.dp)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            color = ink,
+            maxLines = 1,
+            softWrap = false,
+            style = TextStyle(fontFeatureSettings = "tnum")
+        )
     }
 }
 

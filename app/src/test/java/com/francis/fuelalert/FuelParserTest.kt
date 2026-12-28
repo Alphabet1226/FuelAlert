@@ -3,6 +3,7 @@ package com.francis.fuelalert
 import com.francis.fuelalert.data.AdjustmentDirection
 import com.francis.fuelalert.data.FormatUtils
 import com.francis.fuelalert.data.FuelApiClient
+import com.francis.fuelalert.monitor.FuelMonitorWorker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -108,5 +109,56 @@ class FuelParserTest {
         assertEquals("1 天 12 小时", FormatUtils.leadTime(36))
         assertEquals("2 天 6 小时", FormatUtils.leadTime(54))
         assertEquals("1 小时", FormatUtils.leadTime(0))
+        assertEquals("调价前 1天 · 6h 提醒", FormatUtils.leadTimeSummary(listOf(6, 24)))
+        assertEquals("调价前 3 天通知", FormatUtils.leadTimeSummary(listOf(72)))
+        assertEquals("未设窗口提醒", FormatUtils.leadTimeSummary(emptyList()))
+    }
+
+    @Test
+    fun selectWindowKeysToNotify_firesEachNodeOnceWithoutRepeats() {
+        val h = 3_600_000L
+        val notified = mutableSetOf<String>()
+
+        // At 23h left with [24, 6]: only 24h node triggers
+        val first = FuelMonitorWorker.selectWindowKeysToNotify(
+            windowLabel = "1月8日 24:00",
+            direction = AdjustmentDirection.UP,
+            millisUntilWindow = 23 * h,
+            leadHoursList = listOf(24, 6),
+            alreadyNotifiedKeys = notified
+        )
+        assertEquals(listOf("1月8日 24:00_UP_24"), first)
+        notified.addAll(first)
+
+        // At 18h left: already notified 24h, 6h not due yet -> silent
+        val second = FuelMonitorWorker.selectWindowKeysToNotify(
+            windowLabel = "1月8日 24:00",
+            direction = AdjustmentDirection.UP,
+            millisUntilWindow = 18 * h,
+            leadHoursList = listOf(24, 6),
+            alreadyNotifiedKeys = notified
+        )
+        assertTrue(second.isEmpty())
+
+        // At 5h left: 6h node triggers independently (24h does NOT re-fire!)
+        val third = FuelMonitorWorker.selectWindowKeysToNotify(
+            windowLabel = "1月8日 24:00",
+            direction = AdjustmentDirection.UP,
+            millisUntilWindow = 5 * h,
+            leadHoursList = listOf(24, 6),
+            alreadyNotifiedKeys = notified
+        )
+        assertEquals(listOf("1月8日 24:00_UP_6"), third)
+        notified.addAll(third)
+
+        // At 2h left: both notified -> silent
+        val fourth = FuelMonitorWorker.selectWindowKeysToNotify(
+            windowLabel = "1月8日 24:00",
+            direction = AdjustmentDirection.UP,
+            millisUntilWindow = 2 * h,
+            leadHoursList = listOf(24, 6),
+            alreadyNotifiedKeys = notified
+        )
+        assertTrue(fourth.isEmpty())
     }
 }

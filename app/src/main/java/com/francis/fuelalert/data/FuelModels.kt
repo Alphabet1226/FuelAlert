@@ -151,13 +151,16 @@ data class WindowForecast(
 
 data class AlertSettings(
     val enabled: Boolean = true,
-    val leadHours: Int = 24,
+    val leadHoursList: List<Int> = listOf(24, 6),
     val onlyNotifyOnRise: Boolean = false,
     val targetPriceEnabled: Boolean = false,
     val targetPrice: Double = 7.50,
     val tankCapacityLiters: Int = 50,
     val themeMode: ThemeMode = ThemeMode.SYSTEM
-)
+) {
+    val minLeadHours: Int
+        get() = leadHoursList.minOrNull() ?: 24
+}
 
 data class FuelSnapshot(
     val selectedProvince: String,
@@ -199,6 +202,26 @@ object FormatUtils {
             days > 0 && remHours == 0 -> "$days 天"
             days > 0 -> "$days 天 $remHours 小时"
             else -> "$safe 小时"
+        }
+    }
+
+    fun leadTimeCompact(hours: Int): String {
+        val safe = hours.coerceAtLeast(1)
+        val days = safe / 24
+        val remHours = safe % 24
+        return when {
+            days > 0 && remHours == 0 -> "${days}天"
+            days > 0 -> "${days}天${remHours}h"
+            else -> "${safe}h"
+        }
+    }
+
+    fun leadTimeSummary(hoursList: List<Int>): String {
+        val sorted = hoursList.filter { it > 0 }.distinct().sortedDescending()
+        return when (sorted.size) {
+            0 -> "未设窗口提醒"
+            1 -> "调价前 ${leadTime(sorted.first())}通知"
+            else -> "调价前 ${sorted.joinToString(" · ") { leadTimeCompact(it) }} 提醒"
         }
     }
 }
